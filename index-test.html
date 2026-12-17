@@ -2195,7 +2195,7 @@ function model(){
     workDays:workDays, aiShare:aiShare,
     inMinsDay:inMinsDay, outMinsDay:outMinsDay, totalMinsMonth:totalMinsMonth,
     vIdx:vIdx, vRec:vRec, vOver:vOver, voicePkg:voicePkg, vOverCost:vOverCost,
-    chan:chan, waOnly:waOnly, voiceOnly:voiceOnly, taPrice:taPrice, taNone:taNone, waDraft:(apprEff()==="needed"), tbcAmt:false, liOn:liActive, liSetup:liSetup, liMonthly:liMonthly, liExtra:liExtra, waMode:waMode, msgs:msgs, wIdx:wIdx, wRec:wRec, wOver:wOver, wOverCost:wOverCost,
+    chan:chan, waOnly:waOnly, voiceOnly:voiceOnly, taPrice:taPrice, taNone:taNone, waDraft:(apprEff()==="needed"), apprSet:(apprMode||""), tbcAmt:false, liOn:liActive, liSetup:liSetup, liMonthly:liMonthly, liExtra:liExtra, waMode:waMode, msgs:msgs, wIdx:wIdx, wRec:wRec, wOver:wOver, wOverCost:wOverCost,
     eps:eps, endpoints:endpoints, chargedEps:chargedEps,
     hOn:hOn, hMsg:hMsg, msgStaff:msgStaff, hWhere:hWhere, agents:agents, seats:seats, agentRate:agentRate,
     crmOn:crmOn, crmIdx:crmIdx, crmUsers:crmUsers, crmPlan:crmPlan, crmAnnual:crmAnnual,
@@ -5351,7 +5351,7 @@ var VOC28={"healthcare": {"cs": "patient", "cp": "patients", "pl": "clinic", "bk
     return r;
   }
   var DATA_REV = 10; /* raise this number whenever a pricing or scope rule changes */
-  function quoteSnap(m){ var qq = qxCalc(m); return { rev:DATA_REV, onePrice:Math.round(m.onePrice), recPrice:Math.round(qq.fixedNet), usagePrice:Math.round(qq.usageP), xRate:qq.xRate, term:qq.term, chan:m.chan, free:qq.free, usageM:qq.um, nM:qq.n, waDraft:!!m.waDraft, tbc:!!m.tbcAmt, waMsgs:Math.round(m.msgs||0), waDirect:(($("waEst")||{}).value==="direct"), yearTotal:Math.round(qq.contract), pkg:m.voicePkg.name, flows:activeFlows().length, vatOn:!!m.vatOn,
+  function quoteSnap(m){ var qq = qxCalc(m); return { rev:DATA_REV, onePrice:Math.round(m.onePrice), recPrice:Math.round(qq.fixedNet), usagePrice:Math.round(qq.usageP), xRate:qq.xRate, term:qq.term, chan:m.chan, free:qq.free, usageM:qq.um, nM:qq.n, waDraft:!!m.waDraft, apprSet:(m.apprSet||""), tbc:!!m.tbcAmt, waMsgs:Math.round(m.msgs||0), waDirect:(($("waEst")||{}).value==="direct"), yearTotal:Math.round(qq.contract), pkg:m.voicePkg.name, flows:activeFlows().length, vatOn:!!m.vatOn,
       qlines:custLines(m),
       vlines:m.R.map(function(r){ return {n:r[0], v:Math.round(r[1]), k:(USAGE_RE.test(r[0])?"u":"m"), f:String(r[2]||"").slice(0,110)}; }).concat(m.O.map(function(o){ return {n:o[0], v:Math.round(o[1]), k:"o", f:String(o[2]||"").slice(0,110)}; })),
       scopeX:{ flows:(function(){ var o=[]; activeFlows().forEach(function(a){ o.push({c:(a.dir==="in"?"IN-":"OUT-")+(a.idx+1), n:a.job.id==="other" ? (((a.f.name||"").trim())||"Custom flow") : (SHORT[a.job.id]||a.job.label), m:docMods(a,m).map(function(x){ return {n:x.n, x:x.native?1:0}; })}); }); return o; })(),
@@ -7305,7 +7305,8 @@ var VOC28={"healthcare": {"cs": "patient", "cp": "patients", "pl": "clinic", "bk
       if((d.quote||{}).waDraft){ PX_block("The SAVED version of this quotation is still a Draft. Open the deal with Edit in calculator, set 700Apps approval to Approved or Not needed, click Save changes, then mark it as sent."); return; }
       if(pxStale(d)){ PX_block("This quote uses older pricing rules. Open it in the calculator and save first."); return; }
       var sc = pxSumCheck(d); if(sc.length){ PX_block(sc.map(function(b){ return b.n+": the lines add up to "+sar2(b.lines)+" SAR but the total is "+sar2(b.total)+" SAR."; }).join(" ")+" Open the calculator and save again."); return; }
-      if(!(d.partner && d.partner.status==="validated")){ PX_block("700Apps has not validated the pricing for this scope yet. Use the Partner review tab first."); return; }
+      var apS = (d.quote||{}).apprSet;
+      if(!(apS==="approved" || apS==="none") && !(d.partner && d.partner.status==="validated")){ PX_block("700Apps has not validated the pricing for this scope yet. Use the Partner review tab first."); return; }
       if(mg.eff!=null && mg.eff<(mg.minMargin==null?10:mg.minMargin) && !mg.ovrWhy){ PX_block("Margin after discount is "+mg.eff+"%, below the "+(mg.minMargin==null?10:mg.minMargin)+"% minimum. Open this version in the calculator, add the reason and save."); return; }
       if(mg.disc!=null && mg.disc!==mg.std && !mg.discWhy){ PX_block("This version has a non-standard discount ("+mg.disc+"%). Open it in the calculator, add the reason and save."); return; }
       if(!mg.mkRec && !mg.mkOne && !confirm("Version v"+vn+" has a 0% margin, so this quote carries no SOE margin. Mark it as sent anyway?")) return;
