@@ -886,10 +886,18 @@ body.locked{overflow:hidden}
     <section class="step" id="stWa">
       <div class="step-head"><div class="step-num">8</div><h2 id="waH">WhatsApp</h2></div>
       <p class="hint">Three ways this lands, and they price very differently. WhatsApp is also an endpoint connection (250 SAR/month) in Step 6.</p>
-      <div class="fields chanHide" id="taBox">
-        <label class="f"><span class="lbl">700Apps price for the text AI agent (SAR a month, 700Apps cost)</span><input type="number" id="taPrice" min="0" step="10" placeholder="Not entered yet"><span>Leave empty until 700Apps gives the price. The quotation stays a Draft and shows "To be confirmed".</span></label>
-        <label class="f" style="display:none"><span class="lbl">Has 700Apps confirmed this price?</span><select id="taOk"><option value="0" selected>Not confirmed yet</option><option value="1">Confirmed by 700Apps</option></select></label>
-        <label class="f" style="grid-column:1/-1"><span class="lbl"><input type="checkbox" id="taNone" style="width:auto;margin-right:8px">No separate text AI agent fee. Leave this price out of the quotation.</span><span>Tick this if the message package already covers the AI agent. The price fields are switched off, the quotation shows its real total and it is no longer a Draft because of this price.</span></label>
+      <div id="liBox" style="margin:6px 0 14px">
+        <div class="lbl" style="font-weight:600;margin-bottom:6px">Include the WhatsApp Team Inbox (your staff can take over chats)?</div>
+        <div class="seg" id="segLi"><button type="button" data-li="no" class="on">No</button><button type="button" data-li="yes">Yes</button></div>
+        <div id="liInfo" style="font-size:12.5px;color:#51655c;margin-top:8px">No. Pure AI WhatsApp. Nothing from this block shows in the quotation.</div>
+        <div id="liFields" style="display:none">
+          <div class="fields" style="margin-top:10px">
+            <label class="f"><span class="lbl">One-time setup (SAR, 700Apps cost)</span><input type="number" id="liSetup" min="0" step="50" value="2000"><span>Default from 700Apps. You can change it.</span></label>
+            <label class="f"><span class="lbl">Monthly Team Inbox, 3 staff users included (SAR a month, 700Apps cost)</span><input type="number" id="liMonthly" min="0" step="10" value="600"><span>Default from 700Apps. You can change it.</span></label>
+            <label class="f"><span class="lbl">Extra Team Inbox users beyond the 3 included</span><input type="number" id="liExtra" min="0" step="1" value="0"><span>100 SAR each a month (700Apps cost).</span></label>
+          </div>
+          <div style="font-size:12.5px;color:#51655c;margin-top:8px">The deal margin is added automatically, as for all other prices.</div>
+        </div>
       </div>
       <div class="fields">
         <label class="f"><span class="lbl">How WhatsApp works</span>
@@ -1236,7 +1244,10 @@ var EXTRA_LINE_COST = 250;
 var KB_COST = 38;
 var OVERAGE_RATE = 0.51;   // SAR per voice minute above the package — confirmed $0.1356 (51 halalas)
 var OVER_TOL = 0.15;       // a package may be recommended if overage stays within 15% of its size
-var monthsFree = 0, freeOffer = "none", apprMode = "";
+var monthsFree = 0, freeOffer = "none", apprMode = "", liOn = false;
+function liSync(){ document.querySelectorAll("#segLi button").forEach(function(b){ b.classList.toggle("on", (b.getAttribute("data-li")==="yes")===!!liOn); });
+  var f = document.getElementById("liFields"); if(f) f.style.display = liOn ? "" : "none";
+  var i = document.getElementById("liInfo"); if(i) i.style.display = liOn ? "none" : ""; }
 function apprEff(){ if(apprMode) return apprMode; var c = document.getElementById("chanSel"); return (c && c.value==="wa") ? "needed" : "none"; }
 function apprSync(){ var e = apprEff(), txt = { needed:"Needed: this quotation stays a Draft until you change it to Approved.", approved:"Approved: 700Apps has confirmed. Save the deal, then mark the quotation as sent.", none:"Not needed: this quotation does not wait for 700Apps." };
   document.querySelectorAll("#segAppr button").forEach(function(b){ b.classList.toggle("on", b.getAttribute("data-appr")===e); });
@@ -2063,8 +2074,8 @@ function model(){
   }
 
   // Dashboard / admin panel — mandatory
-  R.push(["Dashboard — "+dashUsers+" user"+(dashUsers>1?"s":""), DASH_USER*dashUsers,
-    dashUsers+" × "+nfmt(DASH_USER)+"/user/month"]);
+  R.push(["Dashboard access, "+dashUsers+" user"+(dashUsers>1?"s":""), DASH_USER*dashUsers,
+    "Each user has their own login. The first user is usually the main admin. You can add more users at "+nfmt(DASH_USER)+" per user per month."]);
   if(dashCustom){
     O.push(["Dashboard customisation", DASH_CUSTOM, "Up to 7 custom charts, one-time"]);
   }
@@ -2101,9 +2112,12 @@ function model(){
     if(wOverCost>0) R.push(["Additional WhatsApp messages", wOverCost, nfmt(wOver)+" messages × "+wRate.toFixed(3)+" SAR per message"]);
   }
 
-  var taNone = waOnly && !!($("taNone")||{}).checked; try{ apprSync(); }catch(e){} try{ $("taPrice").disabled = taNone; $("taOk").disabled = taNone; }catch(e){}
-  var taPrice = (waOnly && !taNone) ? Math.max(0, num("taPrice",0)) : 0, taOk = waOnly && $("taOk").value==="1";
-  if(waOnly && taPrice>0) R.push(["WhatsApp AI agent", taPrice, "Text-based AI agent on your WhatsApp number, Arabic and English"]);
+  try{ apprSync(); }catch(e){}
+  var taNone = false, taPrice = 0, taOk = false;
+  var liActive = !voiceOnly && !!liOn, liSetup = liActive ? Math.max(0, num("liSetup",0)) : 0, liMonthly = liActive ? Math.max(0, num("liMonthly",0)) : 0, liExtra = liActive ? Math.max(0, Math.round(num("liExtra",0))) : 0;
+  if(liSetup>0) O.push(["WhatsApp Team Inbox setup", liSetup, "One-time. Your staff can join WhatsApp chats from one shared inbox"]);
+  if(liMonthly>0) R.push(["WhatsApp Team Inbox, 3 staff users included", liMonthly, "Your staff take over a chat from the AI, answer it, and hand it back"]);
+  if(liExtra>0) R.push([liExtra+" additional Team Inbox user"+(liExtra>1?"s":""), liExtra*100, liExtra+" × 100/mo"]);
   if(concurrentCalls>0 && !isMobileOwn){
     R.push([concurrentCalls+" concurrent call"+(concurrentCalls>1?"s":""), concurrentCalls*EXTRA_LINE_COST,
       concurrentCalls+" × "+nfmt(EXTRA_LINE_COST)+"/mo"]);
@@ -2181,7 +2195,7 @@ function model(){
     workDays:workDays, aiShare:aiShare,
     inMinsDay:inMinsDay, outMinsDay:outMinsDay, totalMinsMonth:totalMinsMonth,
     vIdx:vIdx, vRec:vRec, vOver:vOver, voicePkg:voicePkg, vOverCost:vOverCost,
-    chan:chan, waOnly:waOnly, voiceOnly:voiceOnly, taPrice:taPrice, taNone:taNone, waDraft:(apprEff()==="needed" || (waOnly && !taNone && !(taPrice>0))), tbcAmt:(waOnly && !taNone && !(taPrice>0)), waMode:waMode, msgs:msgs, wIdx:wIdx, wRec:wRec, wOver:wOver, wOverCost:wOverCost,
+    chan:chan, waOnly:waOnly, voiceOnly:voiceOnly, taPrice:taPrice, taNone:taNone, waDraft:(apprEff()==="needed"), tbcAmt:false, liOn:liActive, liSetup:liSetup, liMonthly:liMonthly, liExtra:liExtra, waMode:waMode, msgs:msgs, wIdx:wIdx, wRec:wRec, wOver:wOver, wOverCost:wOverCost,
     eps:eps, endpoints:endpoints, chargedEps:chargedEps,
     hOn:hOn, hMsg:hMsg, msgStaff:msgStaff, hWhere:hWhere, agents:agents, seats:seats, agentRate:agentRate,
     crmOn:crmOn, crmIdx:crmIdx, crmUsers:crmUsers, crmPlan:crmPlan, crmAnnual:crmAnnual,
@@ -2203,7 +2217,7 @@ function model(){
 function chanApply(){
   var c = ($("chanSel")||{value:"both"}).value, wa = c==="wa", vo = c==="voice";
   document.querySelectorAll("#chanSeg button").forEach(function(b){ b.classList.toggle("on", b.getAttribute("data-chan")===c); });
-  [["stPhone",wa],["extStep",wa],["stVol",wa],["concurrentStep",wa],["contactStep",wa],["sentWrap",wa],["stWa",vo],["taBox",!wa]].forEach(function(p){ var e=$(p[0]); if(e) e.classList.toggle("chanHide",p[1]); });
+  [["stPhone",wa],["extStep",wa],["stVol",wa],["concurrentStep",wa],["contactStep",wa],["sentWrap",wa],["stWa",vo]].forEach(function(p){ var e=$(p[0]); if(e) e.classList.toggle("chanHide",p[1]); });
   var h = $("dirH"); if(h) h.textContent = wa ? "Who starts the conversation?" : "What direction are the calls?";
   var dn = $("dirNote"); if(dn){ if(!dn.dataset.o) dn.dataset.o = dn.textContent; dn.textContent = wa ? "This shapes the jobs the AI handles and the message volume in Step 8." : dn.dataset.o; }
   var o = $("direction").options; o[0].textContent = wa ? "Customers message us first" : "Inbound only — customers call us"; o[1].textContent = wa ? "We message them first" : "Outbound only — we call them"; o[2].textContent = wa ? "Both — they message us and we message them" : "Both — inbound and outbound";
@@ -2576,12 +2590,12 @@ function qxRender(m){
   h += '<div class="line"><span class="n">Usage estimate per month (C)</span><span class="v">'+sar(q.usageP*(m.vatOn?1+VAT_RATE:1))+'</span></div>';
   h += '<div class="line total"><span class="n">Estimated contract value, '+(q.off ? q.n+' months ('+t+' paid months)' : t+' months')+'</span><span class="v">'+sar(q.contract + q.vat*t)+'</span></div>';
   $("lines").innerHTML = h;
-  $("termsBox").innerHTML = "<b>Commercial terms.</b> The minimum contract duration is 6 months. This quotation: "+(q.off ? q.n+" months, of which "+t+" are paid and month 1 is free" : t+" months")+". Commitment discount on monthly charges: 6 months 5%, 12 months 10%. "+
+  $("termsBox").innerHTML = "<b>Commercial terms.</b> The minimum contract duration is 6 months. This quotation: "+(q.off ? q.n+" months, of which "+t+" are paid and month 1 is free" : t+" months")+". "+(q.disc>0 ? "Commitment discount on monthly charges: 6 months 5%, 12 months 10%. " : "")+
     "One-time charges (A) are due immediately after contract signing. Monthly charges (B) are invoiced in advance each month from go-live; billing cycles run from the go-live date. "+
     "Usage charges (C) are invoiced monthly after use, at the actual quantity, on the same invoice. Unused package AI minutes at the end of a billing month carry over to the next billing month. Carried minutes are used first. They stay valid for 15 days from the start of that billing month. After 15 days, any remaining carried minutes expire. Monthly charges (B) and usage charges (C) are due within 7 calendar days from the invoice date. Calendar days include weekends and public holidays. "+
     "Usage beyond the allowance is agreed in advance and billed at the flat per-AI-minute rate of "+q.xRate+" halalas per minute, including VAT. "+
     "Prices in SAR"+(m.vatOn?", VAT included as shown":", excluding VAT")+". This offer is valid for fifteen days from the issue date on the cover, and is subject to a signed service agreement. It may be extended for a further term by mutual written agreement, if requested at least one month before the end of the current term.";
-  var mh = (m.waDraft ? '<div class="flag no">This quotation is a Draft: '+(apprEff()==="needed" ? '700Apps approval is still needed' : 'the 700Apps text-agent price is not entered')+'. It cannot be marked as sent.</div>' : '') + '<div class="line"><span class="n">700Apps cost over '+q.n+' months</span><span class="v">'+sar(q.cost)+'</span></div>';
+  var mh = (m.waDraft ? '<div class="flag no">This quotation is a Draft: '+'700Apps approval is still needed'+'. It cannot be marked as sent.</div>' : '') + '<div class="line"><span class="n">700Apps cost over '+q.n+' months</span><span class="v">'+sar(q.cost)+'</span></div>';
   mh += '<div class="line"><span class="n">Customer price over '+q.n+' months, before VAT</span><span class="v">'+sar(q.contract)+'</span></div>';
   if(q.refFee>0) mh += '<div class="line"><span class="n">Referral fee paid out</span><span class="v">− '+sar(q.refFee)+'</span></div>';
   mh += '<div class="line sec"><span class="n">Gross margin over '+q.n+' months</span><span class="v">'+sar(q.margin)+'</span></div>';
@@ -2705,6 +2719,9 @@ document.querySelectorAll("#segOffer button").forEach(function(b){
 });
 document.querySelectorAll("#segAppr button").forEach(function(b){
   b.addEventListener("click", function(){ if(!offerOwner()) return; apprMode = b.getAttribute("data-appr"); if(apprMode==="approved"){ var d = document.getElementById("apprDate"); if(d && !d.value) d.value = new Date().toISOString().slice(0,10); } apprSync(); refresh(); });
+});
+document.querySelectorAll("#segLi button").forEach(function(b){
+  b.addEventListener("click", function(){ liOn = b.getAttribute("data-li")==="yes"; liSync(); refresh(); });
 });
 document.querySelectorAll("#segTerm button").forEach(function(b){
   b.addEventListener("click", function(){
@@ -4642,7 +4659,7 @@ var DL = (function(){
       cu.push({ on:r.querySelector(".cu-on").checked, name:r.querySelector(".cu-name").value, n:r.querySelector(".cu-n").value, m:r.querySelector(".cu-m").value });
     });
     var pn=document.getElementById("pricingNotice"); if(pn) pn.classList.add("hide");
-    return JSON.parse(JSON.stringify({ v:1, pricingRev:2, fields:f, multi:mc, waCustom:cu, flows:flows, flowN:flowN, sysChoice:sysChoice, monthsFree:monthsFree, freeOffer:freeOffer, apprMode:apprMode, commitTerm:commitTerm }));
+    return JSON.parse(JSON.stringify({ v:1, pricingRev:2, fields:f, multi:mc, waCustom:cu, flows:flows, flowN:flowN, sysChoice:sysChoice, monthsFree:monthsFree, freeOffer:freeOffer, apprMode:apprMode, liOn:liOn, commitTerm:commitTerm }));
   }
   function setFields(f){
     Object.keys(f).forEach(function(id){
@@ -4657,7 +4674,7 @@ var DL = (function(){
     flows["in"] = st.flows["in"]; flows.out = st.flows.out;
     Object.keys(sysChoice).forEach(function(k){ delete sysChoice[k]; });
     Object.keys(st.sysChoice||{}).forEach(function(k){ sysChoice[k] = st.sysChoice[k]; });
-    monthsFree = 0; freeOffer = st.freeOffer || "none"; offerSync(); apprMode = st.apprMode || ""; apprSync(); commitTerm = st.commitTerm || 12; if(commitTerm!==6 && commitTerm!==12){ commitTerm = 6; setTimeout(function(){ try{ toast("This deal was quoted for "+st.commitTerm+" months. That term is no longer offered, so it is set to 6 months. Check the price and discount before you save."); }catch(e){} }, 600); }
+    monthsFree = 0; freeOffer = st.freeOffer || "none"; offerSync(); apprMode = st.apprMode || ""; apprSync(); liOn = !!st.liOn; liSync(); commitTerm = st.commitTerm || 12; if(commitTerm!==6 && commitTerm!==12){ commitTerm = 6; setTimeout(function(){ try{ toast("This deal was quoted for "+st.commitTerm+" months. That term is no longer offered, so it is set to 6 months. Check the price and discount before you save."); }catch(e){} }, 600); }
     document.querySelectorAll("#segTerm button").forEach(function(b){ b.classList.toggle("on", +b.getAttribute("data-term")===commitTerm); });
     $("segFree").querySelectorAll("button").forEach(function(b){ b.classList.toggle("on", parseInt(b.getAttribute("data-free"),10)===monthsFree); });
     if(st.fields && st.fields.agentLang==null) st.fields.agentLang = "en";
@@ -5307,6 +5324,7 @@ var VOC28={"healthcare": {"cs": "patient", "cp": "patients", "pl": "clinic", "bk
     s = s.replace(/^(\d+) per deployment × ([\d,.]+)$/, function(a,n,p){ return n+" device"+(n==="1"?"":"s")+" × "+rateFmt(pn(p)*mx)+" SAR"; });
     s = s.replace(/^(\d+) × ([\d,.]+)\/year.*? — (excl\..*)$/, function(a,n,p,t){ return n+" × "+rateFmt(pn(p)*mx)+" SAR per year — "+t; });
     s = s.replace(/^(\d+) × ([\d,.]+)\/user\/month$/, function(a,n,p){ return n+" user"+(n==="1"?"":"s")+" × "+rateFmt(pn(p)*mx)+" SAR per month"; });
+    s = s.replace(/^Each user has their own login\. The first user is usually the main admin\. You can add more users at ([\d,.]+) per user per month\.$/, function(a,p){ return "Each user has their own login. The first user is usually the main admin. You can add more users at "+rateFmt(pn(p)*mx)+" SAR per user per month."; });
     s = s.replace(/^(\d+) users? × ([\d,.]+)\/user\/mo.*$/, function(a,n,p){ return n+" user"+(n==="1"?"":"s")+" × "+rateFmt(pn(p)*mx)+" SAR per user per month"; });
     s = s.replace(/(\d+) × ([\d,.]+) per extension\/month/, function(a,n,p){ return n+" × "+rateFmt(pn(p)*mx)+" SAR per extension per month"; });
     s = s.replace(/(\d+) × ([\d,.]+)\/mo\b/, function(a,n,p){ return n+" × "+rateFmt(pn(p)*mx)+" SAR per month"; });
@@ -5333,7 +5351,7 @@ var VOC28={"healthcare": {"cs": "patient", "cp": "patients", "pl": "clinic", "bk
     return r;
   }
   var DATA_REV = 10; /* raise this number whenever a pricing or scope rule changes */
-  function quoteSnap(m){ var qq = qxCalc(m); return { rev:DATA_REV, onePrice:Math.round(m.onePrice), recPrice:Math.round(qq.fixedNet), usagePrice:Math.round(qq.usageP), xRate:qq.xRate, term:qq.term, chan:m.chan, free:qq.free, usageM:qq.um, nM:qq.n, waDraft:!!m.waDraft, tbc:!!m.tbcAmt, yearTotal:Math.round(qq.contract), pkg:m.voicePkg.name, flows:activeFlows().length, vatOn:!!m.vatOn,
+  function quoteSnap(m){ var qq = qxCalc(m); return { rev:DATA_REV, onePrice:Math.round(m.onePrice), recPrice:Math.round(qq.fixedNet), usagePrice:Math.round(qq.usageP), xRate:qq.xRate, term:qq.term, chan:m.chan, free:qq.free, usageM:qq.um, nM:qq.n, waDraft:!!m.waDraft, tbc:!!m.tbcAmt, waMsgs:Math.round(m.msgs||0), waDirect:(($("waEst")||{}).value==="direct"), yearTotal:Math.round(qq.contract), pkg:m.voicePkg.name, flows:activeFlows().length, vatOn:!!m.vatOn,
       qlines:custLines(m),
       vlines:m.R.map(function(r){ return {n:r[0], v:Math.round(r[1]), k:(USAGE_RE.test(r[0])?"u":"m"), f:String(r[2]||"").slice(0,110)}; }).concat(m.O.map(function(o){ return {n:o[0], v:Math.round(o[1]), k:"o", f:String(o[2]||"").slice(0,110)}; })),
       scopeX:{ flows:(function(){ var o=[]; activeFlows().forEach(function(a){ o.push({c:(a.dir==="in"?"IN-":"OUT-")+(a.idx+1), n:a.job.id==="other" ? (((a.f.name||"").trim())||"Custom flow") : (SHORT[a.job.id]||a.job.label), m:docMods(a,m).map(function(x){ return {n:x.n, x:x.native?1:0}; })}); }); return o; })(),
@@ -6535,7 +6553,7 @@ var VOC28={"healthcare": {"cs": "patient", "cp": "patients", "pl": "clinic", "bk
     "Your benefit":"ما تستفيدون منه","Free first month":"الشهر الأول المجاني","Total benefit":"إجمالي الاستفادة",
     "WhatsApp AI agent":"وكيل الذكاء الاصطناعي على واتساب","Text-based AI agent on your WhatsApp number, Arabic and English":"وكيل نصي بالذكاء الاصطناعي على رقم واتساب الخاص بكم، بالعربية والإنجليزية",
     "WhatsApp messages.":"رسائل واتساب.",
-    "DRAFT PREVIEW. Waiting for 700Apps approval or a price. This quotation cannot be issued.":"مسودة للمعاينة. بانتظار موافقة 700Apps أو سعر. لا يمكن إصدار عرض السعر هذا.",
+    "DRAFT PREVIEW. Waiting for 700Apps approval. This quotation cannot be issued.":"مسودة للمعاينة. بانتظار موافقة 700Apps. لا يمكن إصدار عرض السعر هذا.",
     "The free first month is part of the term. It is not a trial. If the agreement ends early for a reason attributable to the customer, the monthly charges not invoiced for month 1 may be recovered, as set out in the service agreement.":"الشهر الأول المجاني جزء من مدة الاتفاقية وليس فترة تجريبية. وفي حال إنهاء الاتفاقية مبكرًا لسبب يُعزى إلى العميل، يجوز استرداد الرسوم الشهرية التي لم تُفوتَر عن الشهر الأول، وفق ما تنص عليه اتفاقية الخدمة.",
     "Monthly charges (B) are invoiced in advance each month from the start of month 2.":"تُفوتَر الرسوم الشهرية (ب) مقدمًا كل شهر اعتبارًا من بداية الشهر الثاني.",
     "Usage charges (C) are invoiced after use, at the actual quantity, on the same monthly invoice. Usage in month 1 is billed on actual use.":"تُفوتَر رسوم الاستهلاك (ج) بعد الاستخدام، بحسب الكمية الفعلية، في الفاتورة الشهرية نفسها. ويُحتسب الاستهلاك في الشهر الأول على الاستخدام الفعلي.",
@@ -6551,6 +6569,26 @@ var VOC28={"healthcare": {"cs": "patient", "cp": "patients", "pl": "clinic", "bk
     [/^Estimated contract value, (\d+) months \((\d+) paid months\)$/, function(m){ return "القيمة التقديرية للعقد، "+m[1]+" شهرًا ("+m[2]+" شهرًا مدفوعًا)"; }],
     [/^Commitment discount on monthly charges: 6 months 5%, 12 months 10%\. This quotation is for (\d+) months, of which (\d+) months are paid and month 1 is free\.$/, function(m){ return "خصم الالتزام على الرسوم الشهرية: 5% لمدة 6 أشهر، و10% لمدة 12 شهرًا. عرض السعر هذا لمدة "+m[1]+" شهرًا، منها "+m[2]+" شهرًا مدفوعًا والشهر الأول مجاني."; }],
     [/^Your AI agent will handle your customer conversations on WhatsApp\.(?: The ([\d,]+)-message package gives you room for this\.)? We will confirm the package against your real message volume once we receive your answers to our questions\.$/, function(m){ return "سيتولى وكيل الذكاء الاصطناعي لديكم محادثات العملاء عبر واتساب."+(m[1] ? " وباقة "+m[1]+" رسالة تمنحكم سعة مناسبة لذلك." : "")+" وسنؤكد الباقة بحسب حجم رسائلكم الفعلي بعد استلام إجاباتكم على أسئلتنا."; }]
+  );
+  PX_QRX.unshift(
+    [/^Your package includes ([\d,]+) messages a month\. This covers the ([\d,]+) messages you estimated\.$/, function(m){ return "تشمل باقتكم "+m[1]+" رسالة شهريًا، وهي تغطي الـ "+m[2]+" رسالة التي قدّرتموها."; }],
+    [/^Your package includes ([\d,]+) messages a month\. We will confirm it against your real message volume\.$/, function(m){ return "تشمل باقتكم "+m[1]+" رسالة شهريًا. وسنؤكدها بحسب حجم رسائلكم الفعلي."; }],
+    [/^We will confirm your WhatsApp package against your real message volume\.$/, function(m){ return "سنؤكد باقة واتساب بحسب حجم رسائلكم الفعلي."; }]
+  );
+  PX_QRX.unshift(
+    [/^This quotation is for (\d+) months\.$/, function(m){ return "عرض السعر هذا لمدة "+m[1]+(+m[1]>=11 ? " شهرًا." : " أشهر."); }],
+    [/^This quotation is for (\d+) months, of which (\d+) months are paid and month 1 is free\.$/, function(m){ return "عرض السعر هذا لمدة "+m[1]+" شهرًا، منها "+m[2]+" شهرًا مدفوعًا والشهر الأول مجاني."; }]
+  );
+  PX_QRX.unshift(
+    [/^WhatsApp Team Inbox setup$/, function(m){ return "إعداد صندوق واتساب للفريق"; }],
+    [/^One-time\. Your staff can join WhatsApp chats from one shared inbox$/, function(m){ return "مرة واحدة. يستطيع فريقكم الانضمام إلى محادثات واتساب من صندوق واحد مشترك"; }],
+    [/^WhatsApp Team Inbox, 3 staff users included$/, function(m){ return "صندوق واتساب للفريق، يشمل 3 مستخدمين من فريقكم"; }],
+    [/^Your staff take over a chat from the AI, answer it, and hand it back$/, function(m){ return "يستلم فريقكم المحادثة من الذكاء الاصطناعي ويجيب عليها ثم يعيدها إليه"; }],
+    [/^(\d+) additional Team Inbox users?$/, function(m){ return m[1]+" مستخدم إضافي لصندوق واتساب للفريق"; }]
+  );
+  PX_QRX.unshift(
+    [/^Dashboard access, (\d+) users?$/, function(m){ return "لوحة المتابعة، "+pxPl(m[1],"مستخدم واحد","مستخدمان","مستخدمين"); }],
+    [/^Each user has their own login\. The first user is usually the main admin\. You can add more users at ([\d,.]+) SAR per user per month\.$/, function(m){ return "لكل مستخدم حساب دخول خاص به. والمستخدم الأول عادةً هو المسؤول الرئيسي. ويمكنكم إضافة مستخدمين بسعر "+m[1]+" ريال سعودي لكل مستخدم شهريًا."; }]
   );
   function PX_arTxt(t, nm){
     var lead = (t.match(/^\s*/)||[""])[0], tail = (t.match(/\s*$/)||[""])[0], s = t.trim(), out = null;
@@ -6658,7 +6696,7 @@ var VOC28={"healthcare": {"cs": "patient", "cp": "patients", "pl": "clinic", "bk
       '.ft{padding:8px 32px;font-size:10.5px;color:#5F6F62;border-top:1px solid #D7E1D4;background:#fff}.pb{display:flex;align-items:center;gap:18px;border:1px solid #D7E1D4;border-radius:12px;padding:12px 16px;margin:0 0 14px;background:#fff}.pb .lg{flex:0 0 auto;border:1px solid #D7E1D4;border-radius:10px;padding:6px 12px;background:#fff}.pb .lg img{height:48px;max-width:190px;object-fit:contain;display:block}.pb small{display:block;color:#1B5E20;font-weight:800;letter-spacing:.12em;font-size:10.5px;text-transform:uppercase}.pb b{font-size:20px;color:#0D3B13}.g .full{grid-column:1/-1}.g .qno{background:#E8F5E9;border:0;padding:6px 10px;border-radius:6px}.g .qno span{font-weight:800;color:#0D3B13;letter-spacing:.5px}.pgt{width:100%;border-collapse:collapse;margin:0}.pgt>tbody>tr>td,.pgt>tfoot>tr>td{padding:0;border:0}'+
       '.wm{position:absolute;top:44%;left:0;right:0;text-align:center;font-size:110px;font-weight:800;color:rgba(200,30,30,.13);transform:rotate(-24deg);pointer-events:none;letter-spacing:10px}.dr{background:#FEE2E2;color:#991B1B;padding:6px 32px;font-weight:700;font-size:12px}.off{border:2px solid #7CB342;background:#F1F8E9;border-radius:12px;padding:12px 16px;margin:0 0 14px;break-inside:avoid;page-break-inside:avoid}.off h3{margin:0 0 4px;font-size:14px;color:#1B5E20}.off p{margin:2px 0}.off .bn{margin-top:8px;border-top:1px dashed #9CCC65;padding-top:6px}.off .bn div{display:flex;justify-content:space-between;gap:12px}.off .bn .t{font-weight:700;color:#0D3B13;border-top:1px solid #9CCC65;margin-top:3px;padding-top:3px}.ftag{display:inline-block;background:#1B5E20;color:#fff;font-weight:800;padding:1px 10px;border-radius:10px;letter-spacing:1px}tr.fr td{background:#F1F8E9;font-weight:700;color:#0D3B13}.tbc{color:#92400E;font-weight:700}';
     var h = '<!doctype html><html><head><meta charset="utf-8"><title>Quotation '+xesc(pxRef(d,n))+'</title><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet"><style>'+css+'</style></head><body><div class="pg">';
-    if(!sent) h += '<div class="dr">'+(q.waDraft ? 'DRAFT PREVIEW. Waiting for 700Apps approval or a price. This quotation cannot be issued.' : 'DRAFT PREVIEW. This quotation has not been issued yet. Mark it as sent to issue it.')+'</div><div class="wm">DRAFT</div>';
+    if(!sent) h += '<div class="dr">'+(q.waDraft ? 'DRAFT PREVIEW. Waiting for 700Apps approval. This quotation cannot be issued.' : 'DRAFT PREVIEW. This quotation has not been issued yet. Mark it as sent to issue it.')+'</div><div class="wm">DRAFT</div>';
     h += '<div class="hd"><img src="'+LOGO_WHITE+'" alt="SOE"><div class="r"><h1>QUOTATION</h1></div></div><table class="pgt"><thead><tr><td><div style="height:5mm"></div></td></tr></thead><tbody><tr><td><div class="in">';
     h += '<div class="pb">'+(d.logo ? '<div class="lg"><img src="'+d.logo+'" alt=""></div>' : '')+'<div><small>Prepared for</small><b>'+xesc(d.client)+'</b></div></div><div class="g"><div class="full qno"><b>Quotation no.</b><span>'+xesc(pxRef(d,n))+'</span></div><div><b>Quotation date</b>'+fdate(date)+'</div>'+((cname||(cp&&cp.mobile)) ? '<div><b>Attention</b>'+(cname?xesc(cname):'-')+'</div><div><b>Contact phone</b>'+((cp&&cp.mobile)?xesc(cp.mobile):'-')+'</div>' : '')+'<div><b>Solution</b>AI Contact Center</div><div><b>Valid until</b>'+fdate(valid)+' ('+vd+' days)</div><div><b>Commitment term</b>'+T+' months</div><div class="full"><b>SOE presales</b>'+xesc(ln.n)+' &middot; '+pxPhone(ln.wa)+'</div></div>';
     var dRow = rows.filter(function(r){ return /^Commitment discount/.test(r.n); })[0], dAmt = dRow ? -dRow.v : 0, fRow = rows.filter(function(r){ return r.free; })[0];
@@ -6668,7 +6706,8 @@ var VOC28={"healthcare": {"cs": "patient", "cp": "patients", "pl": "clinic", "bk
     else if(OFF && TBC){ var T2 = T+1; h += '<div class="off"><h3>Our offer to '+xesc(d.client)+'</h3><p>A '+T2+'-month agreement. You pay for '+T+' months.</p><p>Your first month is free: '+(q.free==="mu" ? 'monthly charges (B) and usage charges (C).' : 'monthly charges (B).')+'</p><p>The one-time charges (A) are paid on signing.</p></div>'; }
     h += '<h2>Charges (SAR'+(vat?', excluding VAT':', excluding VAT')+')</h2><table>'+body+'</table>';
     if(q.chan==="wa"){ var wl = (((q.scopeX||{}).lad||{}).w||{}), wpk = wl.t && wl.t[wl.p] ? wl.t[wl.p].m : 0;
-      h += '<div class="vn"><b>WhatsApp messages.</b> Your AI agent will handle your customer conversations on WhatsApp.'+(wpk ? ' The '+nfmt(wpk)+'-message package gives you room for this.' : '')+' We will confirm the package against your real message volume once we receive your answers to our questions.</div>'; }
+      var wm2 = q.waMsgs||0, wcov = (q.waDirect && wm2>0 && wpk>0 && wm2<=wpk);
+      h += '<div class="vn"><b>WhatsApp messages.</b> '+(wpk ? 'Your package includes '+nfmt(wpk)+' messages a month. '+(wcov ? 'This covers the '+nfmt(wm2)+' messages you estimated.' : 'We will confirm it against your real message volume.') : 'We will confirm your WhatsApp package against your real message volume.')+'</div>'; }
     var qA = q.onePrice||0, qB = q.recPrice||0, qC = q.usagePrice||0, qM = qB+qC, qT = qA+qB*T+qC*(q.usageM||T);
     function vtr(lbl,x,cls){ var v = Math.round(x*0.15); return '<tr class="'+(cls||'')+'"><td>'+lbl+'</td><td class="r">'+sar2(x)+' SAR</td><td class="r">'+sar2(v)+' SAR</td><td class="r">'+sar2(x+v)+' SAR</td></tr>'; }
     function vtc(lbl,cls){ return '<tr class="'+cls+'"><td>'+lbl+'</td><td class="r tbc" colspan="3">To be confirmed</td></tr>'; }
@@ -6679,7 +6718,7 @@ var VOC28={"healthcare": {"cs": "patient", "cp": "patients", "pl": "clinic", "bk
       (TBC ? vtc('Monthly bill estimate (B + C)','tot') : vtr('Monthly bill estimate (B + C)',qM,'tot'))+
       (TBC ? vtc(OFF ? 'Estimated contract value, '+(T+1)+' months ('+T+' paid months)' : 'Estimated contract value, '+T+' months','big') : vtr(OFF ? 'Estimated contract value, '+(T+1)+' months ('+T+' paid months)' : 'Estimated contract value, '+T+' months',qT,'big'))+'</table>';
     if(q.xRate) h += '<p class="xr">Extra AI minutes beyond the allowance: <b>'+q.xRate+' halalas per minute</b>, including VAT. AI minutes are the minutes the AI agent spends on calls.</p>';
-    h += '<h2>Commercial and billing terms</h2><ul class="terms"><li>The minimum contract duration is 6 months.</li><li>Commitment discount on monthly charges: 6 months 5%, 12 months 10%. This quotation is for '+(OFF ? (T+1)+' months, of which '+T+' months are paid and month 1 is free' : T+' months')+'.</li><li>One-time charges (A) are due immediately after contract signing.</li><li>Monthly charges (B) are invoiced in advance each month '+(OFF ? 'from the start of month 2.' : 'from the go-live date.')+'</li>'+(OFF ? '<li>The free first month is part of the term. It is not a trial. If the agreement ends early for a reason attributable to the customer, the monthly charges not invoiced for month 1 may be recovered, as set out in the service agreement.</li>' : '')+'<li>Usage charges (C) are invoiced after use, at the actual quantity, on the same monthly invoice.'+(OFF && q.free==="m" ? ' Usage in month 1 is billed on actual use.' : '')+'</li>'+(q.chan==="wa" ? '' : '<li>Unused package AI minutes at the end of a billing month carry over to the next billing month. Carried minutes are used first. They stay valid for 15 days from the start of that billing month. After 15 days, any remaining carried minutes expire.</li>')+(((q.scopeX||{}).mn||{}).ho ? '<li>Telecom carrier charges for outbound calls are not included in this quotation. The customer pays them directly to its own carrier.</li>' : '')+'<li>Monthly charges (B) and usage charges (C) are due within 7 calendar days from the invoice date. Calendar days include weekends and public holidays.</li>'+(q.xRate?'<li>Usage beyond the allowance is agreed in advance and billed at the flat per-minute rate of '+q.xRate+' halalas per minute, including VAT.</li>':'')+PX_apiLi(q)+(q.chan==="wa" ? '<li>The WhatsApp message package is monthly. Messages above the package are billed on actual use at the agreed rate per message.</li><li>The WhatsApp number must be a WhatsApp Business number that the customer owns. The customer provides access to it within 5 working days after signing.</li>' : '')+'<li>This offer is valid for '+(vd===15?'fifteen':'thirty')+' days from the issue date on the cover, and is subject to a signed service agreement.</li><li>This agreement may be extended for a further term by mutual written agreement of both parties. Either party may request the extension at least one month before the end of the current term. The charges for the extension term will be agreed at that time.</li></ul>';
+    h += '<h2>Commercial and billing terms</h2><ul class="terms"><li>The minimum contract duration is 6 months.</li><li>'+(dAmt>0 ? 'Commitment discount on monthly charges: 6 months 5%, 12 months 10%. ' : '')+'This quotation is for '+(OFF ? (T+1)+' months, of which '+T+' months are paid and month 1 is free' : T+' months')+'.</li><li>One-time charges (A) are due immediately after contract signing.</li><li>Monthly charges (B) are invoiced in advance each month '+(OFF ? 'from the start of month 2.' : 'from the go-live date.')+'</li>'+(OFF ? '<li>The free first month is part of the term. It is not a trial. If the agreement ends early for a reason attributable to the customer, the monthly charges not invoiced for month 1 may be recovered, as set out in the service agreement.</li>' : '')+'<li>Usage charges (C) are invoiced after use, at the actual quantity, on the same monthly invoice.'+(OFF && q.free==="m" ? ' Usage in month 1 is billed on actual use.' : '')+'</li>'+(q.chan==="wa" ? '' : '<li>Unused package AI minutes at the end of a billing month carry over to the next billing month. Carried minutes are used first. They stay valid for 15 days from the start of that billing month. After 15 days, any remaining carried minutes expire.</li>')+(((q.scopeX||{}).mn||{}).ho ? '<li>Telecom carrier charges for outbound calls are not included in this quotation. The customer pays them directly to its own carrier.</li>' : '')+'<li>Monthly charges (B) and usage charges (C) are due within 7 calendar days from the invoice date. Calendar days include weekends and public holidays.</li>'+(q.xRate?'<li>Usage beyond the allowance is agreed in advance and billed at the flat per-minute rate of '+q.xRate+' halalas per minute, including VAT.</li>':'')+PX_apiLi(q)+(q.chan==="wa" ? '<li>The WhatsApp message package is monthly. Messages above the package are billed on actual use at the agreed rate per message.</li><li>The WhatsApp number must be a WhatsApp Business number that the customer owns. The customer provides access to it within 5 working days after signing.</li>' : '')+'<li>This offer is valid for '+(vd===15?'fifteen':'thirty')+' days from the issue date on the cover, and is subject to a signed service agreement.</li><li>This agreement may be extended for a further term by mutual written agreement of both parties. Either party may request the extension at least one month before the end of the current term. The charges for the extension term will be agreed at that time.</li></ul>';
     h += '<div class="sig"><div class="b"><h3>For SOE</h3><div class="ln">Hassan Pervaiz</div><div class="ln">Senior Manager - Enterprise Solutions &amp; Implementation</div><div class="ln">Date: '+fdate(date)+'</div><div class="stamp">'+pxStamp(fdate(date))+'</div><img class="sgn" src="'+SIG_PNG+'" alt="Signature"></div><div class="b"><h3>Accepted for '+xesc(d.client)+'</h3><div class="ln">Name and title</div><div class="ln">Signature</div><div class="ln">Date and company stamp</div></div></div>';
     h += '</div></td></tr></tbody><tfoot><tr><td><div class="ft"><b>Quotation No. '+xesc(pxRef(d,n))+'</b> &middot; SOE, Smart Orientation for Communications and Information Technology, Riyadh, Kingdom of Saudi Arabia. This quotation is confidential and prepared for '+xesc(d.client)+'.</div></td></tr></tfoot></table></div></body></html>';
     return h;
@@ -7266,7 +7305,7 @@ var VOC28={"healthcare": {"cs": "patient", "cp": "patients", "pl": "clinic", "bk
     if(t.closest("[data-prep]")){ store.patch(d.id, { quoteStatus:"prep" }, { quoteStatus:"prep" }, d.slug).then(function(){ return refresh2(); }).then(function(){ toast("The customer page now shows: Our team is preparing your quote."); }); return; }
     if((tt = t.closest("[data-sent]"))){
       var vn = +tt.dataset.sent, v = (verCache[d.id]||[]).filter(function(x){ return x.n===vn; })[0] || {}, mg = v.margin || {};
-      if((d.quote||{}).waDraft){ PX_block("This quotation is still a Draft. In the calculator, set 700Apps approval to Approved (and enter any missing price), save, then mark it as sent."); return; }
+      if((d.quote||{}).waDraft){ PX_block("The SAVED version of this quotation is still a Draft. Open the deal with Edit in calculator, set 700Apps approval to Approved or Not needed, click Save changes, then mark it as sent."); return; }
       if(pxStale(d)){ PX_block("This quote uses older pricing rules. Open it in the calculator and save first."); return; }
       var sc = pxSumCheck(d); if(sc.length){ PX_block(sc.map(function(b){ return b.n+": the lines add up to "+sar2(b.lines)+" SAR but the total is "+sar2(b.total)+" SAR."; }).join(" ")+" Open the calculator and save again."); return; }
       if(!(d.partner && d.partner.status==="validated")){ PX_block("700Apps has not validated the pricing for this scope yet. Use the Partner review tab first."); return; }
@@ -7663,7 +7702,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     if(n==="Mobile service") return "خدمة الجوال (رسم ثابت لكل عملية تشغيل، لأي عدد من الجوالات)";
     if(n==="Inbound sentiment analysis") return "تحليل المشاعر للمكالمات الواردة، خدمة إضافية اختيارية، للمكالمات التي يتولاها الذكاء الاصطناعي فقط" + ((m = /([\d,]+) calls a month × ([\d.]+) per call/.exec(cleanNote(note))) ? " (" + m[1] + " مكالمة × " + m[2] + ")" : "");
     if(n==="Outbound calls") return "المكالمات الصادرة" + ((m = /([\d,]+) calls a month × ([\d.]+) per call/.exec(cleanNote(note))) ? " (" + m[1] + " مكالمة × " + m[2] + ")" : "") + ". تحليل المشاعر مشمول. رسوم مشغّل الاتصالات غير مشمولة.";
-    if((m = /^Dashboard — (\d+) users?$/.exec(n))) return "لوحة المتابعة، " + plural(+m[1], "مستخدم واحد", "مستخدمان", "مستخدمين", "مستخدمًا") + (note ? " (" + arNote(note) + ")" : "");
+    if((m = /^Dashboard (?:— |access, )(\d+) users?$/.exec(n))) return "لوحة المتابعة، " + plural(+m[1], "مستخدم واحد", "مستخدمان", "مستخدمين", "مستخدمًا") + (note ? " (" + arNote(note) + ")" : "");
     if(n==="Dashboard customisation") return "تخصيص لوحة المتابعة (حتى 7 رسوم بيانية مخصصة)";
     if(n==="Grandstream device") return (m = /^(\d+) devices? × ([\d,.]+)/.exec(cleanNote(note))) ? "جهاز Grandstream (" + (m[1]==="1" ? "جهاز واحد" : m[1] + " أجهزة") + " × " + m[2] + ")" : "جهاز Grandstream";
     if(n==="Implementation & setup") return "التطبيق والإعداد (" + (/Waived/i.test(note) ? "مُعفى" : "لكل عملية تشغيل، مرة واحدة") + ")";
